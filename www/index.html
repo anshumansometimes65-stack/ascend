@@ -1,0 +1,64 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Project Ascend</title>
+<style>
+:root{--k:#03050d;--n:#0a1430;--c:#38e8ff;--g:#e4bd68;--w:#eaf2ff;--a:var(--c)}
+*{box-sizing:border-box}body{margin:0;background:var(--k);color:var(--w);font:15px/1.5 Rajdhani,"Roboto Condensed",sans-serif;padding:env(safe-area-inset-top) 14px 90px}
+#bg{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
+.st{animation:f 7s linear infinite}@keyframes f{to{transform:translateY(-60px);opacity:0}}
+h1{font:600 28px Cinzel,serif;margin:18px 0 2px;letter-spacing:1px}h2{font-size:18px;color:var(--a);margin:0 0 6px}
+.card{background:#0a1430e6;border:1px solid var(--a);box-shadow:0 0 12px #38e8ff33;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);padding:14px;margin:12px 0;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+button,input,select{font:inherit;color:var(--w);background:var(--n);border:1px solid var(--a);padding:8px 12px;min-height:42px}input,select{max-width:100%}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:7px 0}.done{color:var(--g)}small{color:#9fb1d0}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--n);padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;border:0;min-height:56px}nav .on{color:var(--g);border-top:2px solid var(--g)}
+svg.fig{width:120px;height:120px;fill:none;stroke:var(--c);stroke-width:4;stroke-linecap:round}
+#tm{position:fixed;bottom:66px;right:12px;background:var(--g);color:#000;padding:6px 14px;display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<svg id="bg" viewBox="0 0 100 200" preserveAspectRatio="xMidYMid slice"><rect width="100" height="200" fill="#03050d"/><circle cx="78" cy="34" r="22" fill="#0a1430" stroke="#e4bd68" stroke-width=".4"/><path d="M0 170L22 120 34 148 55 96 74 150 86 128 100 160V200H0Z" fill="#0a1430" stroke="#38e8ff" stroke-width=".3"/><g fill="#38e8ff"><circle class="st" cx="12" cy="90" r=".6"/><circle class="st" cx="45" cy="150" r=".4" style="animation-delay:-2s"/><circle class="st" cx="88" cy="120" r=".5" style="animation-delay:-4s"/></g></svg>
+<main id="m"></main><div id="tm"></div><nav id="nav"></nav>
+<script>
+const P=window.Capacitor?.Plugins||{},$=i=>document.getElementById(i),day=(o=0)=>new Date(Date.now()-o*864e5).toLocaleDateString('sv'),esc=s=>String(s).replace(/[<>&"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let S={start:day(),xp:{},days:{},habits:['Sleep on time','Read 10 pages','Phone away while studying','One personal commitment'],tasks:[],times:{'Wake up':'06:00','Study':'07:00','Lunch':'13:00','Walk':'17:00','Exercise':'18:00','Revision':'20:30','Wind down':'22:00'},last:null};
+try{Object.assign(S,JSON.parse(localStorage.ascend||'{}'))}catch(e){}
+const save=()=>localStorage.ascend=JSON.stringify(S),D=(k=day())=>S.days[k]||={ex:[],h:[],study:{},steps:0,n:0},total=()=>Object.values(S.xp).reduce((a,b)=>a+b,0);
+function gain(x){S.xp[day()]=(S.xp[day()]||0)+x}
+// name, area, sets, how, mistake, easier, pose A, pose B  (head,neck,hip,knee,foot,elbow,hand)
+const X=[
+['Bodyweight squat','Lower body','2 × 8–12','Feet shoulder width. Sit back and down, chest up.','Knees caving in; heels lifting.','Sit to a chair and stand.',[50,8,50,24,50,52,52,72,50,92,60,36,70,40],[58,24,54,40,36,66,62,70,50,92,66,48,80,46]],
+['Wall push-up','Upper body','2 × 8–12','Hands on wall, body straight, bend elbows with control.','Hips sagging; elbows flaring.','Stand closer to the wall.',[48,12,48,30,38,58,32,74,26,92,66,38,85,32],[64,16,62,33,46,59,36,75,26,92,66,52,85,32]],
+['Supported row','Back','2 × 8–12 each side','Hand on a chair, back flat, pull a light dumbbell to your hip.','Twisting or jerking the weight.','Use no weight.',[78,26,68,40,38,50,44,70,38,92,68,56,68,72],[78,26,68,40,38,50,44,70,38,92,52,32,58,48]],
+['Dumbbell curl','Arms','2 × 8–12','Elbows by your sides, lift and lower slowly.','Swinging the back.','One arm at a time.',[50,8,50,24,50,54,50,72,50,92,52,40,56,56],[50,8,50,24,50,54,50,72,50,92,52,40,66,28]],
+['Shoulder press','Upper body','2 × 8–10','Brace your stomach and press light dumbbells overhead.','Arching the lower back.','Press seated, lighter.',[50,8,50,24,50,54,50,72,50,92,64,32,62,18],[50,8,50,24,50,54,50,72,50,92,58,12,56,2]],
+['Glute bridge','Core and hips','2 × 10–12','Lie on your back, knees bent, lift hips and pause.','Over-arching at the top.','Lift only halfway.',[10,72,22,84,50,86,68,64,76,90,36,90,50,90],[10,72,22,84,50,66,70,62,76,90,36,90,50,90]],
+['Dead bug','Core','2 × 6 each side','Lower back stays on the floor. Extend slowly and breathe.','Back lifting off the floor.','Move only the legs.',[12,68,24,80,52,82,54,58,72,58,26,64,28,48],[12,68,24,80,52,82,70,70,90,76,12,66,3,56]]];
+const fig=([a,b,c,d,e,f,g,h,i,j,k,l,m,n])=>`M${a} ${b}a7 7 0 1 0 .1 0M${c} ${d}L${e} ${f}L${g} ${h}L${i} ${j}M${c} ${d}L${k} ${l}L${m} ${n}`;
+const rest=()=>[0,3].includes(new Date().getDay());
+let tab='Home',end=0,sub='';
+const card=(t,b)=>`<div class="card"><h2>${t}</h2>${b}</div>`,btn=(t,f)=>`<button onclick="${f}">${t}</button>`,check=(t,on,f)=>`<div class="row"><span class="${on?'done':''}">${esc(t)}</span>${btn(on?'Done':'Mark done',f)}</div>`;
+const mins=(o=0)=>Object.values(D(day(o)).study).reduce((a,b)=>a+b,0),week=[6,5,4,3,2,1,0];
+const V={
+Home(){const d=D(),n=Math.floor((new Date(day())-new Date(S.start))/864e5)+1,st=['Foundation','Adaptation','Strength','Discipline','Progression','Mastery'][Math.min(5,Math.floor((n-1)/30))];
+const q=[[rest()?'Recovery day logged':'Training session',d.train],['One focus block',mins()>0],['Three habits',d.h.length>=3]],p=q.filter(x=>x[1]).length/3,now=new Date().toTimeString().slice(0,5),nx=Object.entries(S.times).sort((a,b)=>a[1].localeCompare(b[1])).find(x=>x[1]>now),max=Math.max(100,...week.map(o=>S.xp[day(o)]||0));
+return `<h1>Ascend</h1><small>No Excuses. No Shortcuts. Just Progress.</small>`+card(`${st}, day ${n} of 180`,`<div class="row"><svg width="110" viewBox="0 0 40 40" fill="none" stroke-width="3"><circle cx="20" cy="20" r="17" stroke="#1d2d55"/><circle cx="20" cy="20" r="17" stroke="#38e8ff" stroke-dasharray="${p*107} 107" transform="rotate(-90 20 20)"/><path d="M20 10l8 16-8-5-8 5z" fill="#e4bd68"/></svg><div>Level ${Math.floor(total()/200)+1}<br>${S.xp[day()]||0} XP today<br><b id="clk"></b><br><small>${nx?'Next: '+nx[0]+' '+nx[1]:'Routine finished for today'}</small></div></div>`)+
+card('Today’s missions',q.map(x=>`<div class="row ${x[1]?'done':''}"><span>${x[0]}</span><span>${x[1]?'Complete':'Open'}</span></div>`).join('')+`<small>${rest()?'Recovery: rest, stretch gently, sleep well.':'Recovery: stop if anything hurts.'}</small>`)+
+card('XP, last 7 days',`<svg viewBox="0 0 140 60" width="100%">${week.map((o,i)=>{const h=(S.xp[day(o)]||0)/max*55;return`<rect x="${i*20+4}" y="${58-h}" width="12" height="${h+1}" fill="#38e8ff"/>`}).join('')}</svg><small>Active on ${week.filter(o=>S.xp[day(o)]).length} of 7 days</small>`)+
+card('Walking',`${d.steps} steps recorded today<br>${week.map(o=>D(day(o)).steps).reduce((a,b)=>a+b)} this week<br>${btn('Read step sensor','steps()')}`)},
+Train(){const d=D();return `<h1>Training hall</h1><small>Warm up 5 minutes. Use light weights and clean form. Check with a doctor first if you have an injury or health condition. Stop for pain, dizziness or chest discomfort.</small>`+(rest()?card('Recovery day',btn(d.train?'Logged':'Log recovery','train(30)')):X.map((x,i)=>card(x[0],`<small>${x[1]}, ${x[2]}</small><div class="row"><svg class="fig" viewBox="0 0 100 100"><path d="${fig(x[6])}"><animate attributeName="d" dur="3s" repeatCount="indefinite" values="${fig(x[6])};${fig(x[7])};${fig(x[6])}"/></path></svg><div>${x[3]}</div></div><small>Avoid: ${x[4]}<br>Easier: ${x[5]}</small><div class="row">${btn('Rest 60 s','timer(60)')}${btn(d.ex.includes(i)?'Done':'Mark done',`tog('ex',${i})`)}</div>`)).join('')+card('Finish',btn(d.train?'Session saved':'Save session (4 or more)','train(50)')))},
+Study(){return `<h1>Study chamber</h1>`+card('Focus block',`<div class="row"><input id="sub" placeholder="Subject" value="${esc(sub)}">${btn('Start 25 min','focus()')}</div>`)+card('Assignments and revision',S.tasks.map((t,i)=>check(t.t+(t.d?' ('+t.d+')':''),t.ok,`S.tasks[${i}].ok^=1;draw()`)).join('')+`<input id="tt" placeholder="Task"> <input id="td" type="date"> ${btn('Add task','addTask()')}`)+card('Last 7 days',Object.entries(week.reduce((r,o)=>{for(const[k,v]of Object.entries(D(day(o)).study))r[k]=(r[k]||0)+v;return r},{})).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><span>${v} min</span></div>`).join('')||'Start a focus block to build your report.')},
+Habits(){return `<h1>Discipline</h1><small>A missed day is information. Continue today.</small>`+card('Today',S.habits.map((h,i)=>check(h,D().h.includes(i),`tog('h',${i})`)).join('')+`<input id="hb" placeholder="New habit"> ${btn('Add habit','addHabit()')}`)},
+Base(){return `<h1>Home base</h1>`+card('Daily routine',Object.entries(S.times).map(([k,v])=>`<div class="row"><span>${k}</span><input type="time" value="${v}" onchange="S.times['${k}']=this.value;save()"></div>`).join('')+btn('Turn on reminders','remind()'))+card('Fuel and recovery','Eat regular meals. Include a protein food such as dal, beans, eggs, curd, milk, paneer, fish or chicken, plus grains, vegetables and fruit. Drink water through the day. You are still growing, so don’t skip meals to change your body. For personal advice, see a doctor or dietitian.')+card('Backup',`<textarea id="bk" rows="3" style="width:100%"></textarea>${btn('Show my data',"$('bk').value=JSON.stringify(S)")} ${btn('Restore','restore()')}`)}};
+function draw(){sub=$('sub')?.value??sub;save();const y=scrollY;$('m').innerHTML=V[tab]();$('nav').innerHTML=Object.keys(V).map(k=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';draw();scrollTo(0,0)">${k}</button>`).join('');document.body.style.setProperty('--a',tab=='Study'||tab=='Base'?'#e4bd68':'#38e8ff');scrollTo(0,y)}
+function tog(k,i){const a=D()[k],j=a.indexOf(i);j<0?a.push(i):a.splice(j,1);if(k=='h'){const d=D();d.paid||=[];if(!d.paid.includes(i)&&d.paid.length<5){d.paid.push(i);gain(10)}}draw()}
+function train(x){const d=D();if(d.train)return;if(x==50&&d.ex.length<4)return alert('Mark at least 4 exercises first.');d.train=1;gain(x);draw()}
+function addTask(){if($('tt').value){S.tasks.push({t:$('tt').value,d:$('td').value});draw()}}
+function addHabit(){if($('hb').value){S.habits.push($('hb').value);draw()}}
+function restore(){try{const o=JSON.parse($('bk').value);if(!o.days)throw 0;S=o;draw()}catch(e){alert('Paste a complete backup first.')}}
+async function steps(){if(!P.Steps)return alert('Step tracking works only in the installed APK.');try{const{total:t}=await P.Steps.read();if(S.last!=null)D().steps+=Math.round(t>=S.last?t-S.last:t);else alert('Tracking started. Walk, then read again.');S.last=t;draw()}catch(e){alert(e.message)}}
+async function allow(){const L=P.LocalNotifications;return L&&(await L.requestPermissions()).display=='granted'?L:null}
+async function remind(){const L=await allow();if(!L)return alert('Allow notifications in the installed app.');const e=Object.entries(S.times);await L.cancel({notifications:e.map((_,i)=>({id:i+1}))});await L.schedule({notifications:e.map(([k,v],i)=>{const[h,m]=v.split(':').map(Number);return{id:i+1,title:'Ascend: '+k,body:'Your scheduled block is ready.',schedule:{on:{hour:h,minute:m},allowWhileIdle:true}}})});alert('Daily reminders are on.')}
+function timer(s){end=Date.now()+s*1000}
+async function focus(){sub=$('sub').value||'General';S.focus={sub,end:Date.now()+15e5};timer(1500);save();const L=await allow();L?.schedule({notifications:[{id:99,title:'Focus block complete',body:'Take a 5 minute break.',schedule:{at:new Date(end),allowWhileIdle:true}}]})}
+if(S.focus)end=S.focus.end;
+setInterval(()=>{const c=$('clk');if(c)c.textContent=new Date().toLocaleTimeString();const l=Math.ceil((end-Date.now())/1000),t=$('tm');t.style.display=l>0?'block':'none';t.textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,0);if(S.focus&&Date.now()>=S.focus.end){const d=D(),k=S.focus.sub;d.study[k]=(d.study[k]||0)+25;if(d.n++<4)gain(20);delete S.focus;draw()}},500);
+draw();
+</script>
